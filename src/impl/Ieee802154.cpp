@@ -124,6 +124,10 @@ esp_err_t IRAM_ATTR Ieee802154::ieee802154_enh_ack_generator_cb(uint8_t *frame, 
 Ieee802154::Ieee802154(Configuration configuration, OnMessage on_message, OnDataRequest on_data_request)
     : _on_message(on_message), _configuration(configuration), _sequence_number(configuration.initial_sequence_number),
       _on_data_request(on_data_request) {
+  loadDeviceMac();
+}
+
+void Ieee802154::loadDeviceMac() {
   uint8_t mac[8];
   esp_read_mac(mac, ESP_MAC_IEEE802154);
   _device_mac = Ieee802154::macToMac(mac);
@@ -303,6 +307,10 @@ bool Ieee802154::initialize(bool initialize_nvs) {
   if (initialize_nvs) {
     initializeNvs();
   }
+
+  // Read the address again: a global instance is constructed before app_main(), so before the application
+  // could change the IEEE 802.15.4 address with esp_iface_mac_addr_set().
+  loadDeviceMac();
 
   if (__ieee802154_receive_queue == nullptr) {
     __ieee802154_receive_queue = xQueueCreate(10, sizeof(ReceivedFrame));
@@ -776,6 +784,8 @@ bool Ieee802154::energyDetect(int8_t &power, uint32_t duration_symbols, uint32_t
   }
   return false;
 }
+
+int8_t Ieee802154::ccaThreshold() const { return esp_ieee802154_get_cca_threshold(); }
 
 uint8_t Ieee802154::nextSequenceNumber() const {
   std::lock_guard<std::mutex> lock(_send_mutex);

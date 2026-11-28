@@ -173,6 +173,8 @@ public:
    * @brief Get the device MAC address for this device in canonical 64-bit integer format
    * (e.g. 0xe4b323fffe926d10ULL where MSB is the first octet/OUI).
    * Matches Message.source_address / Message.destination_address.
+   * Read in the constructor and again in initialize(), so an address set with esp_iface_mac_addr_set()
+   * before initialize() is used.
    */
   uint64_t deviceMacAddress() const;
 
@@ -335,6 +337,12 @@ public:
   bool energyDetect(int8_t &power, uint32_t duration_symbols = 8, uint32_t timeout_ms = 50);
 
   /**
+   * @brief Get the CCA threshold of the radio driver in dBm: a transmission finds the channel busy when the
+   * energy is at or above it. Useful to compare with the power measured by energyDetect().
+   */
+  int8_t ccaThreshold() const;
+
+  /**
    * @brief Let transmitter know that there is pending data when transmitter sends a data request.
    * Must be in a receiving mode for this to work.
    *
@@ -364,6 +372,8 @@ public:
 
 private:
   void initializeNvs();
+  // Reads the IEEE 802.15.4 address of this device (esp_read_mac).
+  void loadDeviceMac();
   // Including FCS length (2 bytes)
   uint8_t calculateFrameLength(uint8_t payload_size);
   uint8_t calculateBroadcastFrameLength(uint8_t payload_size);
