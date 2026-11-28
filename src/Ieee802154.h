@@ -184,6 +184,12 @@ public:
   struct TransmitStatus {
     uint16_t attempts = 0;
     uint16_t errors = 0;
+    // Failed attempts by cause (each one is also counted in errors). Useful to tell interference or jamming
+    // (cca_busy) from a receiver out of range or not listening (no_ack).
+    uint16_t no_ack = 0;   // no ACK or an invalid ACK
+    uint16_t cca_busy = 0; // not sent: the channel was busy (CCA)
+    uint16_t aborted = 0;  // aborted by the driver
+    uint16_t timeouts = 0; // no transmit result from the driver
     esp_ieee802154_tx_error_t last_error = ESP_IEEE802154_TX_ERR_NONE;
     int8_t ack_rssi = 0;
     uint8_t ack_lqi = 0;

@@ -40,7 +40,10 @@ void transmitTask(void *pvParameters) {
                  result.ack_rssi, result.ack_lqi);
         break;
       case Ieee802154::TransmitResult::Failure:
-        ESP_LOGE(LOG_TAG, "Transmit error (attempts: %u, errors: %u, last_error: %d)", result.attempts, result.errors,
+        ESP_LOGE(LOG_TAG,
+                 "Transmit error (attempts: %u, errors: %u: no ACK %u, CCA busy %u, aborted %u, timeouts %u, "
+                 "last_error: %d)",
+                 result.attempts, result.errors, result.no_ack, result.cca_busy, result.aborted, result.timeouts,
                  result.last_error);
         break;
       }
