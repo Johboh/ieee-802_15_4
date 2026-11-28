@@ -595,6 +595,23 @@ Ieee802154::InternalTransmitResult Ieee802154::transmitWithRetries(uint8_t *fram
   while (result != InternalTransmitResult::Success && result != InternalTransmitResult::SuccessWithPending) {
     errors++;
     status.last_error = tx_result.error;
+    switch (result) {
+    case InternalTransmitResult::AckNotReceived:
+      status.no_ack++;
+      break;
+    case InternalTransmitResult::ChannelIsBusy:
+      if (tx_result.error == ESP_IEEE802154_TX_ERR_CCA_BUSY) {
+        status.cca_busy++;
+      } else {
+        status.aborted++;
+      }
+      break;
+    case InternalTransmitResult::Timeout:
+      status.timeouts++;
+      break;
+    default:
+      break;
+    }
     if (attempts > max_retries) {
       break;
     }
