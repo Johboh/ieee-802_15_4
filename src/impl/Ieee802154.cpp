@@ -753,6 +753,19 @@ void Ieee802154::setChannel(uint8_t channel) {
   }
 }
 
+void Ieee802154::setTxPower(int8_t tx_power) {
+  std::lock_guard<std::mutex> send_lock(_send_mutex);
+  _configuration.tx_power = tx_power;
+  if (_initialized) {
+    ESP_ERROR_CHECK(esp_ieee802154_set_txpower(_configuration.tx_power));
+  }
+}
+
+int8_t Ieee802154::txPower() const {
+  std::lock_guard<std::mutex> send_lock(_send_mutex);
+  return _configuration.tx_power;
+}
+
 void Ieee802154::setPromiscuous(bool enable) {
   std::lock_guard<std::mutex> lock(_rx_mutex);
   _configuration.promiscuous_mode = enable;

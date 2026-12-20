@@ -152,6 +152,17 @@ public:
 
   uint16_t panId() const { return _configuration.pan_id; }
   uint8_t channel() const { return _configuration.channel; }
+
+  /**
+   * @brief Set/change the transmit power in dBm. Applied immediately if initialized, otherwise on initialize().
+   * Supported range: -20 to +20 dBm (ESP32-C6) / -24 to +20 dBm (ESP32-H2).
+   */
+  void setTxPower(int8_t tx_power);
+
+  /**
+   * @brief Get the configured transmit power in dBm.
+   */
+  int8_t txPower() const;
   /**
    * Sequence number to use in the next outgoing message.
    */
