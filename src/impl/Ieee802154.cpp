@@ -17,6 +17,8 @@
 using namespace Ieee802154Internal;
 
 static QueueHandle_t __ieee802154_receive_queue = nullptr;
+static uint8_t __ieee802154_receive_queue_size = 0;
+static std::atomic<uint32_t> __ieee802154_dropped_frames{0};
 static QueueHandle_t __ieee802154_transmit_queue = nullptr;
 static QueueHandle_t __ieee802154_ed_queue = nullptr;
 
@@ -51,7 +53,9 @@ void IRAM_ATTR Ieee802154::ieee802154_receive_done_cb(uint8_t *raw_frame, esp_ie
   if (ok && __ieee802154_receive_queue != nullptr) {
     auto xHigherPriorityTaskWoken = pdFALSE;
     auto result = xQueueSendFromISR(__ieee802154_receive_queue, &received_frame, &xHigherPriorityTaskWoken);
-    if (result != pdFAIL && xHigherPriorityTaskWoken == pdTRUE) {
+    if (result != pdPASS) {
+      __ieee802154_dropped_frames.fetch_add(1, std::memory_order_relaxed);
+    } else if (xHigherPriorityTaskWoken == pdTRUE) {
       portYIELD_FROM_ISR();
     }
   }
@@ -312,8 +316,15 @@ bool Ieee802154::initialize(bool initialize_nvs) {
   // could change the IEEE 802.15.4 address with esp_iface_mac_addr_set().
   loadDeviceMac();
 
+  // The radio is disabled here, so no callback can use the queue while it is replaced.
+  auto receive_queue_size = std::max(_configuration.receive_queue_size, (uint8_t)1);
+  if (__ieee802154_receive_queue != nullptr && __ieee802154_receive_queue_size != receive_queue_size) {
+    vQueueDelete(__ieee802154_receive_queue);
+    __ieee802154_receive_queue = nullptr;
+  }
   if (__ieee802154_receive_queue == nullptr) {
-    __ieee802154_receive_queue = xQueueCreate(10, sizeof(ReceivedFrame));
+    __ieee802154_receive_queue = xQueueCreate(receive_queue_size, sizeof(ReceivedFrame));
+    __ieee802154_receive_queue_size = receive_queue_size;
   } else {
     xQueueReset(__ieee802154_receive_queue);
   }
@@ -765,6 +776,8 @@ int8_t Ieee802154::txPower() const {
   std::lock_guard<std::mutex> send_lock(_send_mutex);
   return _configuration.tx_power;
 }
+
+uint32_t Ieee802154::droppedFrames() const { return __ieee802154_dropped_frames.load(std::memory_order_relaxed); }
 
 void Ieee802154::setPromiscuous(bool enable) {
   std::lock_guard<std::mutex> lock(_rx_mutex);

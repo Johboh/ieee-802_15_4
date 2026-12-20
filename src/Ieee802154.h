@@ -115,6 +115,12 @@ public:
      * @brief Enable promiscuous reception (receive all valid 802.15.4 frames, no auto-ACK).
      */
     bool promiscuous_mode = false;
+    /**
+     * @brief How many received frames can wait to be handled by the callbacks. When full, new frames are dropped
+     * (after the radio has already sent the ACK) and counted in droppedFrames(). Increase for a host with many nodes
+     * or with slow callbacks.
+     */
+    uint8_t receive_queue_size = 10;
   };
 
   /**
@@ -163,6 +169,13 @@ public:
    * @brief Get the configured transmit power in dBm.
    */
   int8_t txPower() const;
+
+  /**
+   * @brief Number of received frames dropped because the receive queue was full, since boot. The radio ACKs a frame
+   * before it is queued, so the sender of a dropped frame believes it was delivered. See
+   * Configuration::receive_queue_size.
+   */
+  uint32_t droppedFrames() const;
   /**
    * Sequence number to use in the next outgoing message.
    */
